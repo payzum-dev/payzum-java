@@ -85,6 +85,7 @@ jobs:
           CONFORMANCE_URL: https://localhost:8443
           CONFORMANCE_CA: ${{ github.workspace }}/sdks/payzum-conformance/certs/ca.crt
           CONFORMANCE_SDKS_ROOT: ${{ github.workspace }}/sdks
+          CONFORMANCE_REPORT: ${{ runner.temp }}/report.json
         run: |
           cd sdks/payzum-conformance
           ./certs/gen.sh
