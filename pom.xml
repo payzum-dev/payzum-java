@@ -37,6 +37,11 @@
     <url>https://github.com/payzum-dev/payzum-java</url>
   </scm>
 
+  <issueManagement>
+    <system>GitHub</system>
+    <url>https://github.com/payzum-dev/payzum-java/issues</url>
+  </issueManagement>
+
   <properties>
     <!-- Java 11 is the floor because that is what java.net.http needs, and it is
          what the JVM ecosystems we target (Kill Bill, DSpace, Jira 8) still run. -->
