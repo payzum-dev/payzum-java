@@ -6,6 +6,13 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] — 2026-12-04
 
+### Published
+- Maven Central coordinates `io.github.payzum-hq:payzum-java:0.1.0`. The
+  `io.github.payzum-hq` namespace is the one verified for this account; a
+  `com.payzum` groupId would need a DNS TXT record on payzum.com and group ids are
+  permanent, so the verified namespace wins. The Java package stays `com.payzum`;
+  only the coordinates differ.
+
 ### Added
 - `PayzumClient` on Java 11's `java.net.http`, with an injectable
   `PayzumTransport`, an injectable sleeper and a per-request deadline the client

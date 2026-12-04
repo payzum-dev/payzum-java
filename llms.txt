@@ -4,7 +4,7 @@
 > Signature header names and algorithms are fixed internally so they cannot be
 > misconfigured.
 
-Install: `maven: com.payzum:payzum-java:0.1.0` (Java 11+, zero runtime dependencies)
+Install: `maven: io.github.payzum-hq:payzum-java:0.1.0` (Java 11+, zero runtime dependencies)
 
 ## Start here
 - README.md — six sections: charge, notify, statuses, errors, exact amounts, testing

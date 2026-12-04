@@ -10,7 +10,7 @@ exact decimal amounts, the retry policy, and the status vocabulary.
 
 ```xml
 <dependency>
-  <groupId>com.payzum</groupId>
+  <groupId>io.github.payzum-hq</groupId>
   <artifactId>payzum-java</artifactId>
   <version>0.1.0</version>
 </dependency>
