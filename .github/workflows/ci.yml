@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build and test (Java ${{ matrix.java }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 11 is the floor from go.mod-equivalent (java.net.http); 17 and 21 are
+        # what the JVM ecosystems we target actually run.
+        java: ['11', '17', '21']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      # -Werror is on: a warning in a payment SDK is a smell worth failing for.
+      - name: Verify (compile, test, coverage floor, javadoc)
+        run: mvn --batch-mode --no-transfer-progress verify
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: matrix.java == '17'
+        with:
+          name: reports
+          path: target/site/jacoco/
+          retention-days: 7
+
+  conformance:
+    name: cross-language conformance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the SDK
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.0
+        with:
+          path: sdks/payzum-java
+          persist-credentials: false
+
+      - name: Check out the conformance harness
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.0
+        with:
+          repository: payzum-dev/payzum-conformance
+          ref: v0.1.4
+          path: sdks/payzum-conformance
+          persist-credentials: false
+
+      - name: Check out the shared vectors
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.0
+        with:
+          repository: payzum-dev/payzum-openapi
+          path: sdks/payzum-openapi
+          persist-credentials: false
+
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: '22'
+
+      - name: Run the Java runner against the fake API
+        env:
+          CONFORMANCE_URL: https://localhost:8443
+          CONFORMANCE_CA: ${{ github.workspace }}/sdks/payzum-conformance/certs/ca.crt
+          CONFORMANCE_SDKS_ROOT: ${{ github.workspace }}/sdks
+        run: |
+          cd sdks/payzum-conformance
+          ./certs/gen.sh
+          node server/server.mjs &
+          for _ in $(seq 1 50); do
+            curl -sS --cacert "$CONFORMANCE_CA" "$CONFORMANCE_URL/v1/status" >/dev/null 2>&1 && break
+            sleep 0.2
+          done
+          ( cd ../payzum-java && mvn -q --batch-mode install -DskipTests )
+          ( cd runners/java && mvn -q --batch-mode compile exec:java >/dev/null )
+          node compare.mjs "$CONFORMANCE_REPORT"
